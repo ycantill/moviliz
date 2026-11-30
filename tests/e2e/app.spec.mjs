@@ -152,3 +152,17 @@ test('pide el municipio solo para direcciones', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Desde' }).fill('la ocho');
   await expect(muni).toBeHidden();
 });
+
+test('pide la ubicación aunque los datos sigan cargando', async ({ page, context }) => {
+  // Esquina de Calle 75 con Carrera 62 (ancla de OpenStreetMap).
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 11.0061, longitude: -74.798, accuracy: 20 });
+  // Los datos tardan en llegar, como en un celular con red lenta.
+  await page.route('**/data/transmetro.json', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Usar mi ubicación/ }).click();
+  await expect(page.locator('#elegido-origen')).toContainText('Calle 75 con Carrera 62');
+});

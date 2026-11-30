@@ -34,6 +34,11 @@ const MUNI = { barranquilla: 'Barranquilla', soledad: 'Soledad', malambo: 'Malam
 
 /** @type {Indice | null} */
 let index = null;
+// Los datos cargan en segundo plano (hasta unos segundos). Quien los necesite
+// antes de tiempo, como el botón de ubicación, espera esta promesa.
+const datosListos = loadData();
+/** @type {Promise<Indice>} */
+const indexListo = datosListos.then(({ data }) => (index = buildIndex(data)));
 /** @type {Record<Rol, Lugar | null>} */
 const chosen = { origen: null, destino: null };
 
@@ -273,14 +278,19 @@ function nombreVia(v) {
 const btnUbicacion = /** @type {HTMLButtonElement} */ ($('#mi-ubicacion'));
 if ('geolocation' in navigator) btnUbicacion.hidden = false;
 btnUbicacion.addEventListener('click', () => {
-  if (!index) return;
-  const idx = index;
+  // El permiso se pide de una vez, en el mismo toque, aunque los datos sigan
+  // cargando: si se pide después, el navegador puede no mostrar el aviso.
   btnUbicacion.disabled = true;
   const txt = $('.txt', btnUbicacion);
   txt.textContent = 'Buscando tu ubicación…';
   const listo = () => { btnUbicacion.disabled = false; txt.textContent = 'Usar mi ubicación'; };
-  navigator.geolocation.getCurrentPosition((pos) => {
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const idx = await indexListo.catch(() => null);
     listo();
+    if (!idx) {
+      alertInline('No pude cargar los datos de rutas. Abre la app una vez con internet para descargarlos.');
+      return;
+    }
     const { latitude: lat, longitude: lon, accuracy } = pos.coords;
     const point = resolvePlace(idx, { kind: 'gps', lat, lon })?.point;
     if (!point || point.calle == null || point.carrera == null) {
@@ -477,8 +487,7 @@ function renderResult(res, otro, from, to, date, perfil) {
 
 // ---------- Inicio ----------
 renderRecientes();
-loadData().then(({ data, origen }) => {
-  index = buildIndex(data);
+Promise.all([datosListos, indexListo]).then(([{ data, origen }]) => {
   const n = data.routes.filter((r) => r.activa).length;
   $('#info-datos').textContent = `Datos del ${data.version} (${n} rutas activas, ${data.stations.length} estaciones). Cargados desde ${origen === 'red' ? 'internet' : 'este dispositivo'}.`;
 }).catch((err) => {
