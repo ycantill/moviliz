@@ -14,11 +14,9 @@ Transmetro Barranquilla. Lee también el `README.md`.
   estaciones y paraderos con nombre. Un barrio no es un punto y producía rutas de
   "solo caminata". Hay una prueba que lo verifica.
 - **Recientes = viajes completos.** Se guardan los últimos 4 viajes (origen + destino +
-  perfil) en `localStorage` (`moviliz.recientes`), nunca lugares sueltos. Un viaje que
-  sale del GPS no se guarda.
-- **Ubicación por GPS** se convierte a la esquina más cercana con las anclas de
-  OpenStreetMap (`data/raw/anclas.txt`) dentro del celular. La ubicación no sale del
-  dispositivo.
+  perfil) en `localStorage` (`moviliz.recientes`), nunca lugares sueltos.
+- **Sin ubicación por GPS.** Se quitó el botón "Usar mi ubicación"; el origen se
+  escribe. No volver a agregarlo sin que lo pidan.
 - **La hora** solo filtra rutas por horario de operación; no hay tiempos de espera reales.
 - **No hay indicador "En línea / Sin conexión"** en pantalla; la lógica de conexión de
   `store.js` sí se mantiene.
@@ -46,11 +44,11 @@ Transmetro Barranquilla. Lee también el `README.md`.
 - `index.html`, `styles.css`, `src/app.js`: interfaz.
 - `src/router.js`: índice de búsqueda, resolución de lugares y planificador (perfiles
   `caminar` y `transbordos`, máximo 3 abordajes, máximo 12 cuadras caminando en los extremos).
-- `src/geo.js`: nomenclatura de direcciones, distancias en cuadras y GPS → calle/carrera.
+- `src/geo.js`: nomenclatura de direcciones y distancias en cuadras.
 - `src/store.js`: carga de `data/transmetro.json` con copia en IndexedDB.
 - `sw.js`: service worker, primero la red y copia guardada sin conexión.
 - `fonts/`: letra Nunito (variable, OFL) de toda la interfaz.
-- `data/raw/`: fuentes (rutas, paraderos, anclas). `data/transmetro.json` se genera.
+- `data/raw/`: fuentes (rutas, paraderos). `data/transmetro.json` se genera.
 
 ## Comandos
 

@@ -21,11 +21,10 @@ y daba rutas equivocadas) ni busca nombres de lugares en internet.
 - **El cálculo se hace en el dispositivo.** No hay servidor ni modelo de lenguaje: es un buscador de caminos (Dijkstra) sobre la red de estaciones y paraderos.
 - **Dos perfiles:** *Caminar menos* (por defecto) y *Menos transbordos*. Si el otro perfil da una ruta distinta, se muestra como alternativa.
 - **Caminatas en Google Maps.** Cada tramo a pie trae un enlace para verlo en Google Maps.
-- **Origen por ubicación.** El botón "Usar mi ubicación" toma el GPS del celular (funciona sin internet) y lo convierte en la esquina más cercana usando 1.111 esquinas de calles y carreras de OpenStreetMap (`data/raw/anclas.txt`), con un error típico de media cuadra. La ubicación no sale del celular. Fuera de las calles numeradas de Barranquilla, Soledad y Malambo no se puede usar.
 - **Salida ahora por defecto.** La hora se toma en el momento de buscar, aunque la app lleve rato abierta. "Cambiar hora" deja planear otra salida; la hora solo filtra las rutas que operan en ese momento.
 - **Municipio solo cuando hace falta.** El selector de Barranquilla / Soledad aparece cuando escribes una dirección (calle o carrera); para estaciones y paraderos no se pide.
 - **Paso a paso claro.** Cada bus dice en renglones separados dónde subir y dónde bajar. El resumen dice "Directo" o "Casi sin caminar" en vez de mostrar ceros.
-- **Recientes.** Los últimos 4 viajes completos buscados (origen y destino juntos, no lugares sueltos); un toque repite la búsqueda con la hora actual. Se guardan solo en tu navegador (localStorage) y se pueden borrar. Un viaje que sale de la ubicación del GPS no se guarda.
+- **Recientes.** Los últimos 4 viajes completos buscados (origen y destino juntos, no lugares sueltos); un toque repite la búsqueda con la hora actual. Se guardan solo en tu navegador (localStorage) y se pueden borrar.
 
 ## Diseño
 
@@ -106,7 +105,7 @@ data/raw/  ──(scripts/build-data.mjs)──►  data/transmetro.json
 index.html ─► src/app.js (UI, ARIA combobox, rendering)
                  ├─ src/store.js   load data: network first, IndexedDB copy offline
                  ├─ src/router.js  search index + trip planner (Dijkstra)
-                 └─ src/geo.js     address parsing, block distances, GPS → street grid
+                 └─ src/geo.js     address parsing, block distances
 sw.js  service worker: versioned cache, network first with an offline fallback
 ```
 
@@ -117,9 +116,9 @@ sw.js  service worker: versioned cache, network first with an offline fallback
 - **Profiles.** The edge weights for walking, boarding and riding change with the profile: *walk less* or *fewer transfers*. The app runs both profiles and shows the second as an alternative when it gives a different route.
 - **Timetables.** Free-text schedules from the official site (`"5:37-9:37 a.m. y 3:30-8:00 p.m."`) are parsed into minute ranges, so closed routes are excluded at the chosen departure time.
 
-### Geolocation without a geocoding service
+### Addresses without a geocoding service
 
-Barranquilla's addresses follow a numbered grid of *calles* and *carreras*, so `"Cra 43 # 70-15"` maps directly to grid coordinates and distances are measured in blocks. To use the phone's GPS offline, `latLonToGrid` takes the 8 nearest of 1,111 street corners extracted from OpenStreetMap and fits a local plane by weighted least squares (solved with Cramer's rule). That turns latitude and longitude into a street and avenue number to within about half a block. The location never leaves the device.
+Barranquilla's addresses follow a numbered grid of *calles* and *carreras*, so `"Cra 43 # 70-15"` maps directly to grid coordinates and distances are measured in blocks.
 
 ### Offline and updates
 
@@ -137,7 +136,7 @@ Barranquilla's addresses follow a numbered grid of *calles* and *carreras*, so `
 
 CI fails a pull request if accessibility drops below 100, best practices below 95, or performance or SEO below 90. The performance threshold has some margin because shared CI runners are slower than a laptop.
 
-- **Unit tests** (`node:test`): address parsing, timetable parsing, routing between stations and addresses, closed routes at night, GPS conversion.
+- **Unit tests** (`node:test`): address parsing, timetable parsing, routing between stations and addresses, closed routes at night.
 - **End-to-end tests** (Playwright, 390 px mobile viewport): the full keyboard flow, recent trips, **planning a trip with the browser offline** after the first visit, no horizontal scroll, **axe-core WCAG 2.1 AA** with no violations, and no Content Security Policy violations.
 - **Accessibility:** origin and destination fields follow the WAI-ARIA 1.2 combobox pattern (`aria-expanded`, `aria-activedescendant`, arrow keys, Enter and Escape), and a live region announces suggestion counts.
 - **Security:** strict CSP (`default-src 'self'`, no inline scripts or styles), all dynamic text is HTML-escaped before rendering, and the dev server refuses path traversal.

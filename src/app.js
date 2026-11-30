@@ -34,17 +34,11 @@ const MUNI = { barranquilla: 'Barranquilla', soledad: 'Soledad', malambo: 'Malam
 
 /** @type {Indice | null} */
 let index = null;
-// Los datos cargan en segundo plano (hasta unos segundos). Quien los necesite
-// antes de tiempo, como el botón de ubicación, espera esta promesa.
-const datosListos = loadData();
-/** @type {Promise<Indice>} */
-const indexListo = datosListos.then(({ data }) => (index = buildIndex(data)));
 /** @type {Record<Rol, Lugar | null>} */
 const chosen = { origen: null, destino: null };
 
 // ---------- Recientes (solo en este dispositivo) ----------
-// Cada búsqueda guarda el viaje completo (origen y destino). Si el origen
-// es la ubicación del GPS, no se guarda, porque cambia cada vez.
+// Cada búsqueda guarda el viaje completo (origen y destino).
 const LS_RECIENTES = 'moviliz.recientes';
 const MAX_VIAJES = 4;
 try { localStorage.removeItem('moviliz.lugares'); } catch { /* sin almacenamiento */ }
@@ -67,7 +61,7 @@ function escribirRecientes(r) {
 // Solo lo necesario para volver a usar el lugar.
 /** @param {Lugar | null} p @returns {Lugar | null} */
 function compacto(p) {
-  if (!p || p.kind === 'gps') return null;
+  if (!p) return null;
   if (p.kind === 'direccion') return { kind: 'direccion', name: p.name || p.text, text: p.text, muni: p.muni };
   /** @type {Lugar} */
   const c = { kind: p.kind, name: p.name, node: p.node };
@@ -75,7 +69,7 @@ function compacto(p) {
   return c;
 }
 /** @param {Lugar} p */
-const claveLugar = (p) => p.kind + '|' + ('node' in p ? p.node : 'text' in p ? p.text : p.name || '').toLowerCase() + '|' + (p.muni || '');
+const claveLugar = (p) => p.kind + '|' + ('node' in p ? p.node : p.text).toLowerCase() + '|' + (p.muni || '');
 /** @param {Lugar} o @param {Lugar} d @param {PerfilId} perfil */
 function recordar(o, d, perfil) {
   const r = leerRecientes();
@@ -121,7 +115,7 @@ function alertInline(msg) {
 // el foco se queda en el input y aria-activedescendant marca la opción activa.
 // Flechas: moverse; Enter: elegir; Escape: cerrar la lista.
 /** @type {Record<Lugar['kind'], string>} */
-const TIPO_LUGAR = { direccion: 'Dirección', estacion: 'Estación', lugar: 'Lugar', gps: 'Tu ubicación' };
+const TIPO_LUGAR = { direccion: 'Dirección', estacion: 'Estación', lugar: 'Lugar' };
 /** Sugerencias que se muestran en cada campo y la opción activa (-1 = ninguna). */
 /** @type {Record<Rol, { items: Lugar[], activa: number }>} */
 const sugerencias = { origen: { items: [], activa: -1 }, destino: { items: [], activa: -1 } };
@@ -137,7 +131,6 @@ function anunciar(msg) {
 /** @param {Lugar} p */
 function textoElegido(p) {
   if (p.kind === 'direccion') return `${p.text}, ${MUNI[p.muni || 'barranquilla']}`;
-  if (p.kind === 'gps') return p.detalle || '';
   return p.name;
 }
 
@@ -267,50 +260,6 @@ $('#invertir').addEventListener('click', () => {
   actualizarMuni('origen'); actualizarMuni('destino');
 });
 
-// ---------- Mi ubicación ----------
-// El GPS funciona sin internet. La posición se convierte en la esquina más
-// cercana y no se envía a ningún servicio.
-// La posición es aproximada, así que se muestra la calle o carrera entera más cercana.
-/** @param {number} v */
-function nombreVia(v) {
-  return `${Math.max(1, Math.round(Math.abs(v)))}${v < 0 ? ' Sur' : ''}`;
-}
-const btnUbicacion = /** @type {HTMLButtonElement} */ ($('#mi-ubicacion'));
-if ('geolocation' in navigator) btnUbicacion.hidden = false;
-btnUbicacion.addEventListener('click', () => {
-  // El permiso se pide de una vez, en el mismo toque, aunque los datos sigan
-  // cargando: si se pide después, el navegador puede no mostrar el aviso.
-  btnUbicacion.disabled = true;
-  const txt = $('.txt', btnUbicacion);
-  txt.textContent = 'Buscando tu ubicación…';
-  const listo = () => { btnUbicacion.disabled = false; txt.textContent = 'Usar mi ubicación'; };
-  navigator.geolocation.getCurrentPosition(async (pos) => {
-    const idx = await indexListo.catch(() => null);
-    listo();
-    if (!idx) {
-      alertInline('No pude cargar los datos de rutas. Abre la app una vez con internet para descargarlos.');
-      return;
-    }
-    const { latitude: lat, longitude: lon, accuracy } = pos.coords;
-    const point = resolvePlace(idx, { kind: 'gps', lat, lon })?.point;
-    if (!point || point.calle == null || point.carrera == null) {
-      alertInline('Tu ubicación queda fuera de las calles y carreras de Barranquilla, Soledad o Malambo. Escribe la dirección de origen.');
-      return;
-    }
-    const esquina = `Calle ${nombreVia(point.calle)} con Carrera ${nombreVia(point.carrera)}`;
-    const name = 'Mi ubicación';
-    const detalle = `cerca de ${esquina}, ${MUNI[point.muni]}${accuracy > 150 ? ` (precisión de unos ${Math.round(accuracy / 10) * 10} m)` : ''}`;
-    setChosen('origen', { kind: 'gps', lat, lon, name, detalle, muni: point.muni });
-    if (accuracy > 400) alertInline('El GPS da una ubicación poco precisa. Revisa que la esquina sea correcta o escribe la dirección.');
-    else if (document.querySelector('#resultado .aviso') && !document.querySelector('#resultado .card:not(.aviso)')) $('#resultado').innerHTML = '';
-  }, (err) => {
-    listo();
-    alertInline(err.code === 1
-      ? 'No diste permiso para usar tu ubicación. Puedes activarlo en los ajustes del navegador o escribir la dirección.'
-      : 'No pude obtener tu ubicación. Revisa que el GPS esté activo o escribe la dirección.');
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-});
-
 // ---------- Hora ----------
 /** @param {Date} d */
 function toLocalInput(d) {
@@ -389,7 +338,6 @@ function nodeText(n) {
 /** @param {LugarResuelto} p */
 function placeText(p) {
   if (p.kind === 'direccion') return `${p.text}, ${MUNI[p.point?.muni || p.muni || 'barranquilla']}`;
-  if (p.kind === 'gps') return `${p.lat},${p.lon}`;
   return null;
 }
 
@@ -487,7 +435,8 @@ function renderResult(res, otro, from, to, date, perfil) {
 
 // ---------- Inicio ----------
 renderRecientes();
-Promise.all([datosListos, indexListo]).then(([{ data, origen }]) => {
+loadData().then(({ data, origen }) => {
+  index = buildIndex(data);
   const n = data.routes.filter((r) => r.activa).length;
   $('#info-datos').textContent = `Datos del ${data.version} (${n} rutas activas, ${data.stations.length} estaciones). Cargados desde ${origen === 'red' ? 'internet' : 'este dispositivo'}.`;
 }).catch((err) => {

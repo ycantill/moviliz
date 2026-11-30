@@ -41,15 +41,6 @@ export interface Ruta {
   stops: Parada[];
 }
 
-export interface Anclas {
-  lat0: number;
-  lon0: number;
-  escala: number;
-  fuente?: string;
-  /** [lat, lon, calle, carrera] en unidades locales, por municipio. */
-  puntos: Partial<Record<Muni, [number, number, number, number][]>>;
-}
-
 /** Contenido de data/transmetro.json. */
 export interface Datos {
   version: string;
@@ -58,7 +49,6 @@ export interface Datos {
   reglas: Record<string, string>;
   stations: Estacion[];
   routes: Ruta[];
-  anclas: Anclas;
 }
 
 /** Nodo del grafo: una estación o un paradero de una ruta. */
@@ -98,7 +88,6 @@ export interface Indice {
 /** Lo que elige o escribe la persona como origen o destino. */
 export type Lugar =
   | { kind: 'direccion'; text: string; name?: string; muni?: Muni }
-  | { kind: 'gps'; lat: number; lon: number; name?: string; detalle?: string; muni?: Muni }
   | { kind: 'estacion' | 'lugar'; node: string; name: string; label?: string; muni?: Muni };
 
 /** Lugar listo para el planificador: con nodo o con punto en la cuadrícula. */

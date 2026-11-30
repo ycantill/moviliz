@@ -112,8 +112,6 @@ select.muni { flex: 0 0 auto; max-width: 9.5rem; font-size: .9rem; }
 .hora-ahora .cambiar { color: var(--sea); font-size: .9rem; }
 .cuando [hidden] { display: none; }
 button.link { background: none; border: 0; color: var(--sea); font: inherit; font-weight: 800; cursor: pointer; padding: 10px 4px; min-height: 44px; }
-/* El botón de invertir sube a la fila de "Usar mi ubicación" para no dejar un hueco. */
-form#plan:has(#mi-ubicacion:not([hidden])) #invertir { margin: -50px 0 -20px; }
 button.primary { font: 900 1.1rem/1.2 var(--font); border: 0; border-radius: 999px; padding: 14px; background: var(--sea); color: var(--sea-ink); cursor: pointer; }
 button.primary:hover { filter: brightness(1.06); }
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid color-mix(in srgb, var(--sea) 55%, transparent); outline-offset: 2px; }
@@ -147,8 +145,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 main > *, form#plan > * { min-width: 0; }
 .row input, .cuando input { width: 0; }
 input[type=datetime-local] { width: 100%; }
-.ubicacion { padding: 6px 2px 0; font-size: .92rem; min-height: 40px; }
-.ubicacion[disabled] { color: var(--muted); cursor: default; }
 .recientes { display: grid; gap: 6px; }
 .recientes[hidden] { display: none; }
 .recientes-tit { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; color: var(--muted); font-weight: 800; }
